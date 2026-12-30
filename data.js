@@ -223,6 +223,23 @@ window.DEFAULT_PLACES = [
     sourceLabel: "구글맵 검색"
   },
   {
+    id: "ig-musashiza",
+    name: "스미게키죠 무사시자 (화로 원시구이 · 꼬치 이자카야)",
+    jpName: "すみ劇場 むさし坐",
+    category: "insta",
+    region: "fukuoka",
+    day: "저녁 이자카야 추천",
+    lat: 33.587708,
+    lng: 130.403987,
+    address: "福岡県福岡市中央区渡辺通5-5-12",
+    hours: "월~목 16:00~24:00 / 금·토 15:00~24:00 / 일 15:00~23:00 (부정휴)",
+    warning: "⚠️ 인기 폭발이라 타베로그 사전 예약 필수! (연초 휴무 여부도 확인 · 자릿세 있음)",
+    menu: "대토로 이와시(정어리 화로구이), 고마칸파치(참깨 방어회), 특대 새우구이, 쓰쿠네·야키토리",
+    tips: "우라텐진 핫플! 미노시마 숙소에서 택시 5분, 히토니타치·니쿠마루와 도보 1~2분 거리라 동선 최강!",
+    sourceUrl: "https://www.google.com/maps/search/?api=1&query=%E3%81%99%E3%81%BF%E5%8A%87%E5%A0%B4+%E3%82%80%E3%81%95%E3%81%97%E5%9D%90",
+    sourceLabel: "구글맵 검색"
+  },
+  {
     id: "ig-yakata",
     name: "킷사 야카타 (인스타 감성 킷사텐 · @yakata_hakata)",
     jpName: "喫茶 館",
