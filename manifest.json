@@ -1,0 +1,26 @@
+{
+  "name": "후쿠오카·기타큐슈 5박6일 여행 지도",
+  "short_name": "후쿠오카 지도",
+  "description": "2027.01.03~01.08 후쿠오카·기타큐슈 커플 여행 숙소·맛집·일정 지도 (Galaxy Z Fold 8 최적화)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
