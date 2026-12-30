@@ -1,10 +1,10 @@
-const CACHE_NAME = "fukuoka-trip-map-v2";
+const CACHE_NAME = "fukuoka-trip-map-v3";
 const APP_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./data.js",
-  "./app.js",
+  "./styles.css?v=3",
+  "./data.js?v=3",
+  "./app.js?v=3",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
