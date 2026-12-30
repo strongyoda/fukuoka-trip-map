@@ -507,6 +507,12 @@ body {
   border-color: #86efac;
 }
 
+.mini-btn.reserve {
+  background: #fff1f2;
+  color: #be123c;
+  border-color: #fecdd3;
+}
+
 /* ================= DETAIL OVERLAY ON MAP ================= */
 .detail-card {
   position: absolute;
@@ -611,6 +617,12 @@ body {
   background: #fef3c7;
   color: #92400e;
   border-color: #fcd34d;
+}
+
+.action-btn.reserve {
+  background: #e11d48;
+  color: #ffffff;
+  border-color: #e11d48;
 }
 
 .action-btn.full {
