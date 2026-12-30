@@ -18,7 +18,7 @@
     selectedPlaceId: null,
     userLoc: null, // { lat, lng }
     watchId: null,
-    tileMode: "voyager", // voyager | osm
+    tileMode: "osm", // osm | satellite
     pickingOnMap: false,
     visited: loadJson(STORAGE_KEYS.visited, {}),
     checklist: loadJson(STORAGE_KEYS.checklist, {}),
@@ -156,7 +156,7 @@
     });
 
     L.control.zoom({ position: "bottomright" }).addTo(map);
-    setTileLayer("voyager");
+    setTileLayer("osm");
 
     map.on("click", (e) => {
       if (state.pickingOnMap) {
@@ -184,20 +184,19 @@
     state.tileMode = mode;
     if (tileLayer) map.removeLayer(tileLayer);
 
-    if (mode === "osm") {
-      tileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "&copy; OpenStreetMap"
-      });
-    } else {
+    if (mode === "satellite") {
       tileLayer = L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         {
           maxZoom: 19,
-          subdomains: "abcd",
-          attribution: "&copy; OpenStreetMap &copy; CARTO"
+          attribution: "&copy; Esri"
         }
       );
+    } else {
+      tileLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      });
     }
     tileLayer.addTo(map);
   }
@@ -769,9 +768,9 @@
     document.getElementById("btnGps").addEventListener("click", toggleGps);
 
     document.getElementById("btnMapStyle").addEventListener("click", () => {
-      const next = state.tileMode === "voyager" ? "osm" : "voyager";
+      const next = state.tileMode === "osm" ? "satellite" : "osm";
       setTileLayer(next);
-      showToast(next === "osm" ? "일본어 상세 지도(OSM)" : "깔끔한 여행 지도(Voyager)");
+      showToast(next === "satellite" ? "위성 지도 모드 🛰️" : "기본 상세 지도(OSM) 🗺️");
     });
 
     document.getElementById("btnFitAll").addEventListener("click", () => {
