@@ -20,7 +20,7 @@
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
       crossorigin=""
     />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=3" />
   </head>
   <body>
     <div class="app-shell">
@@ -74,6 +74,14 @@
         <!-- Interactive Map Pane -->
         <section class="map-pane">
           <div id="regionBar" class="map-region-bar"></div>
+          <div class="map-nearby-bar">
+            <button id="btnNearbySmoking" class="nearby-pill" type="button">
+              🚬 내 주변 흡연구역 (구글맵)
+            </button>
+            <button id="btnNearbyKonbini" class="nearby-pill" type="button">
+              🏪 내 주변 편의점 (구글맵)
+            </button>
+          </div>
           <div class="map-fab-stack">
             <button id="btnGps" class="map-fab" type="button" title="내 현재 위치 (GPS)">🎯</button>
             <button id="btnMapStyle" class="map-fab" type="button" title="지도 스타일 전환 (깔끔/상세)">
@@ -171,9 +179,12 @@
             <option value="custom">⭐ 내가 추가</option>
             <option value="insta">📸 인스타 맛집·카페</option>
             <option value="tzuyang">🍖 쯔양 맛집</option>
+            <option value="konbini">🏪 편의점·마트</option>
+            <option value="smoking">🚬 흡연구역</option>
             <option value="stay">🏠 숙소</option>
+            <option value="yufuin">♨️ 유후인</option>
             <option value="kitakyushu">⛩️ 고쿠라·모지코</option>
-            <option value="tour">🦁 투어·교통</option>
+            <option value="transit">🚅 공항·역</option>
           </select>
 
           <label class="field-label" for="fCoords">
@@ -225,7 +236,7 @@
       integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
       crossorigin=""
     ></script>
-    <script src="./data.js"></script>
-    <script src="./app.js"></script>
+    <script src="./data.js?v=3"></script>
+    <script src="./app.js?v=3"></script>
   </body>
 </html>
