@@ -366,6 +366,11 @@
           ${p.warning ? `<div class="card-warn">${escapeHtml(p.warning)}</div>` : ""}
           <div class="card-quick-row">
             <a class="mini-btn nav" href="${navUrl}" target="_blank" rel="noopener" data-stop-prop="1">🧭 길찾기</a>
+            ${
+              p.reserveUrl
+                ? `<a class="mini-btn reserve" href="${escapeHtml(p.reserveUrl)}" target="_blank" rel="noopener" data-stop-prop="1">📅 ${escapeHtml(p.reserveLabel || "예약")}</a>`
+                : ""
+            }
             <button class="mini-btn" data-taxi-id="${escapeHtml(p.id)}" type="button">🚕 택시카드</button>
             <button class="mini-btn ${isVisited ? "done" : ""}" data-visit-id="${escapeHtml(p.id)}" type="button">
               ${isVisited ? "✓ 방문완료" : "○ 방문체크"}
@@ -511,6 +516,11 @@
         <button id="btnDetailVisit" class="action-btn" type="button">
           ${isVisited ? "✅ 방문완료 해제" : "☑️ 방문완료 체크"}
         </button>
+        ${
+          place.reserveUrl
+            ? `<a class="action-btn reserve full" href="${escapeHtml(place.reserveUrl)}" target="_blank" rel="noopener">📅 ${escapeHtml(place.reserveLabel || "온라인 예약 바로가기")}</a>`
+            : ""
+        }
         ${
           place.sourceUrl
             ? `<a class="action-btn" href="${escapeHtml(place.sourceUrl)}" target="_blank" rel="noopener">🔗 ${escapeHtml(place.sourceLabel || "링크 열기")}</a>`
