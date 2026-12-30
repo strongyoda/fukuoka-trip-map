@@ -1,4 +1,4 @@
-const CACHE_NAME = "fukuoka-trip-map-v1";
+const CACHE_NAME = "fukuoka-trip-map-v2";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -33,8 +33,8 @@ self.addEventListener("fetch", (event) => {
 
   // Cache-first for map tiles and CDN assets, network-first for app shell
   const isTileOrCdn =
-    url.hostname.includes("cartocdn.com") ||
     url.hostname.includes("openstreetmap.org") ||
+    url.hostname.includes("arcgisonline.com") ||
     url.hostname.includes("unpkg.com");
 
   if (isTileOrCdn) {
