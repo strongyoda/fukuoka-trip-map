@@ -780,6 +780,23 @@
       map.fitBounds(bounds.pad(0.15));
     });
 
+    function openNearbyGoogleSearch(jpQuery, label) {
+      const target = state.userLoc || map.getCenter();
+      const lat = target.lat.toFixed(6);
+      const lng = target.lng.toFixed(6);
+      const url = `https://www.google.com/maps/search/${encodeURIComponent(jpQuery)}/@${lat},${lng},16z`;
+      window.open(url, "_blank", "noopener");
+      showToast(`${state.userLoc ? "내 현재 위치" : "현재 지도 중심"} 기준 ${label} 검색!`);
+    }
+
+    document.getElementById("btnNearbySmoking").addEventListener("click", () => {
+      openNearbyGoogleSearch("喫煙所", "주변 흡연구역");
+    });
+
+    document.getElementById("btnNearbyKonbini").addEventListener("click", () => {
+      openNearbyGoogleSearch("コンビニ", "주변 편의점");
+    });
+
     document.getElementById("btnAddPlace").addEventListener("click", () => openPlaceModal(null));
 
     document.getElementById("btnPickOnMap").addEventListener("click", () => {
