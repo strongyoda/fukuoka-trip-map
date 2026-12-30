@@ -82,7 +82,9 @@ window.DEFAULT_PLACES = [
     menu: "노른자 우설, 소고기 특수부위 야키니쿠",
     tips: "미노시마 숙소에서 택시 5~7분 최단거리! 여자친구와 저녁 야키니쿠 코스로 1픽.",
     sourceUrl: "https://www.google.com/maps/search/?api=1&query=%E7%84%BC%E8%82%89%E9%85%92%E5%A0%B4+%E3%81%AB%E3%81%8F%E3%81%BE%E3%82%8B+%E6%98%A5%E5%90%89%E5%BA%97",
-    sourceLabel: "구글맵 검색"
+    sourceLabel: "구글맵 검색",
+    reserveUrl: "https://tabelog.com/fukuoka/A4001/A400103/40057850/",
+    reserveLabel: "타베로그 예약"
   },
   {
     id: "tz-wangyoza",
@@ -116,7 +118,9 @@ window.DEFAULT_PLACES = [
     menu: "활오징어회(다리 튀김·소금구이), 활어회, 명란정어리구이",
     tips: "아카사카역 도보 5분, 다이묘 쇼핑 동선! 매장 안 12m 대형 수조가 압권.",
     sourceUrl: "https://www.google.com/maps/search/?api=1&query=%E5%8D%9A%E5%A4%9A%E6%96%99%E4%BA%AD+%E7%A8%9A%E5%8A%A0%E6%A6%AE+%E7%A6%8F%E5%B2%A1%E5%BA%97",
-    sourceLabel: "구글맵 검색"
+    sourceLabel: "구글맵 검색",
+    reserveUrl: "https://www.tablecheck.com/shops/chikae/reserve",
+    reserveLabel: "TableCheck 예약"
   },
   {
     id: "tz-hakataya",
@@ -152,7 +156,9 @@ window.DEFAULT_PLACES = [
     menu: "생선조림 아침 정식, 오픈키친 조리, 솥밥 무한리필",
     tips: "미노시마 숙소에서 택시 5분! 니쿠마루 바로 근처 와타나베도리 80년 고택 감성.",
     sourceUrl: "https://www.google.com/maps/search/?api=1&query=%E9%A3%9F%E5%A0%82+%E3%81%B2%E3%81%A8%E7%85%AE%E3%81%9F%E3%81%A1",
-    sourceLabel: "구글맵 검색"
+    sourceLabel: "구글맵 검색",
+    reserveUrl: "https://www.tablecheck.com/shops/hitonitachi/reserve",
+    reserveLabel: "TableCheck 예약"
   },
   {
     id: "ig-uokichi",
@@ -186,7 +192,9 @@ window.DEFAULT_PLACES = [
     menu: "활고등어 구이 + 고마사바 사시미 + 1인 솥밥",
     tips: "아카사카역 도보 3~4분, 치카에 바로 근처! 예약 성공하면 1순위.",
     sourceUrl: "https://www.google.com/maps/search/?api=1&query=%E9%AF%96%E3%81%9F%E3%82%8D%E3%81%86+%E7%A6%8F%E5%B2%A1",
-    sourceLabel: "구글맵 검색"
+    sourceLabel: "구글맵 검색",
+    reserveUrl: "https://www.tablecheck.com/shops/sabataro/reserve",
+    reserveLabel: "TableCheck 예약"
   },
   {
     id: "ig-osai",
@@ -203,7 +211,9 @@ window.DEFAULT_PLACES = [
     menu: "명란 다시마키 계란말이 + 개인 솥밥 + 정갈한 반찬",
     tips: "롯폰마쓰역 도보 2~3분. 식사 후 바로 옆 오호리 공원 산책 코스로 딱!",
     sourceUrl: "https://www.google.com/maps/search/?api=1&query=%E9%A3%9F%E5%A0%82%E3%81%8A%E3%81%95%E3%81%84+%E5%85%AD%E6%9C%AC%E6%9D%BE",
-    sourceLabel: "구글맵 검색"
+    sourceLabel: "구글맵 검색",
+    reserveUrl: "https://www.tablecheck.com/shops/shokudo-osai/reserve",
+    reserveLabel: "TableCheck 예약"
   },
   {
     id: "ig-itookashi",
@@ -220,7 +230,9 @@ window.DEFAULT_PLACES = [
     menu: "화로 연어구이·장어구이 정식, 오차즈케, 갓 지은 솥밥",
     tips: "쇼쿠도 오사이와 도보 1분 거리! 둘 중 예약 열리는 곳 선택 + 오호리 공원 산책.",
     sourceUrl: "https://www.google.com/maps/search/?api=1&query=%E7%82%89%E7%AB%AF%E3%83%8E%E3%81%84%E3%81%A8%E3%81%8A%E3%81%8B%E3%81%97",
-    sourceLabel: "구글맵 검색"
+    sourceLabel: "구글맵 검색",
+    reserveUrl: "https://www.tablecheck.com/shops/robata-itookashi/reserve",
+    reserveLabel: "TableCheck 예약"
   },
   {
     id: "ig-musashiza",
@@ -233,11 +245,13 @@ window.DEFAULT_PLACES = [
     lng: 130.403987,
     address: "福岡県福岡市中央区渡辺通5-5-12",
     hours: "월~목 16:00~24:00 / 금·토 15:00~24:00 / 일 15:00~23:00 (부정휴)",
-    warning: "⚠️ 인기 폭발이라 타베로그 사전 예약 필수! (연초 휴무 여부도 확인 · 자릿세 있음)",
+    warning: "💡 오픈런(평일 16시/일 15시) 워크인도 가능하지만 저녁 피크타임엔 타베로그 사전 예약 추천!",
     menu: "대토로 이와시(정어리 화로구이), 고마칸파치(참깨 방어회), 특대 새우구이, 쓰쿠네·야키토리",
     tips: "우라텐진 핫플! 미노시마 숙소에서 택시 5분, 히토니타치·니쿠마루와 도보 1~2분 거리라 동선 최강!",
     sourceUrl: "https://www.google.com/maps/search/?api=1&query=%E3%81%99%E3%81%BF%E5%8A%87%E5%A0%B4+%E3%82%80%E3%81%95%E3%81%97%E5%9D%90",
-    sourceLabel: "구글맵 검색"
+    sourceLabel: "구글맵 검색",
+    reserveUrl: "https://tabelog.com/fukuoka/A4001/A400103/40051308/",
+    reserveLabel: "타베로그 예약"
   },
   {
     id: "ig-yakata",
