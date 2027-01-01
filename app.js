@@ -330,14 +330,6 @@
     const origin = getDistanceOrigin();
 
     let html = "";
-    if (state.activeCategory === "all" || state.activeCategory === "insta") {
-      html += `
-        <div class="info-banner">
-          <strong>📌 3번째 인스타 링크(@aboutmood 우니·참치말이) 안내</strong>
-          해당 게시물은 위치 태그가 <b>도쿄(Tokyo)</b>이고 상호명이 비공개라 후쿠오카 지도에 임의로 찍지 않았습니다. 정확한 후쿠오카 식당을 찾으시면 상단 <b>[＋ 장소 추가]</b>로 바로 넣으실 수 있어요!
-        </div>
-      `;
-    }
 
     if (!places.length) {
       html += `<div style="text-align:center;color:#64748b;padding:36px 12px;font-size:13px">조건에 맞는 장소가 없습니다.</div>`;
@@ -454,6 +446,16 @@
           귀국: ${escapeHtml(window.TRIP_META.flightIn)}
         </div>
       </div>
+      ${
+        Array.isArray(window.TAX_FREE_GUIDE)
+          ? `<div class="day-card" style="background:#fffbeb;border-color:#fde68a">
+              <div style="font-size:13px;font-weight:800;color:#92400e;margin-bottom:6px">🧾 바뀐 일본 면세 절차 (2026.11.1~ 필독!)</div>
+              <div style="font-size:12px;color:#78350f;line-height:1.55">
+                ${window.TAX_FREE_GUIDE.map((line) => `<div style="margin-bottom:4px">${escapeHtml(line)}</div>`).join("")}
+              </div>
+            </div>`
+          : ""
+      }
       ${window.DEFAULT_CHECKLIST.map((c) => {
         const checked = !!state.checklist[c.id];
         return `
@@ -505,6 +507,7 @@
       ${place.warning ? `<div class="card-warn" style="margin:0 0 8px">${escapeHtml(place.warning)}</div>` : ""}
       <div class="detail-rows">
         ${place.hours ? `<div><strong>⏰ 영업:</strong> ${escapeHtml(place.hours)}</div>` : ""}
+        ${place.phone ? `<div><strong>📞 전화:</strong> <a href="tel:${escapeHtml(place.phone.replace(/\s+/g, ""))}" style="color:#0284c7;font-weight:700">${escapeHtml(place.phone)}</a></div>` : ""}
         ${place.menu ? `<div><strong>🍽️ 추천:</strong> ${escapeHtml(place.menu)}</div>` : ""}
         ${place.tips ? `<div><strong>💡 팁:</strong> ${escapeHtml(place.tips)}</div>` : ""}
         <div><strong>📍 주소:</strong> ${escapeHtml(place.address)}</div>
@@ -519,6 +522,11 @@
         ${
           place.reserveUrl
             ? `<a class="action-btn reserve full" href="${escapeHtml(place.reserveUrl)}" target="_blank" rel="noopener">📅 ${escapeHtml(place.reserveLabel || "온라인 예약 바로가기")}</a>`
+            : ""
+        }
+        ${
+          place.phone
+            ? `<a class="action-btn" href="tel:${escapeHtml(place.phone.replace(/\s+/g, ""))}">📞 전화 걸기</a>`
             : ""
         }
         ${
