@@ -12,6 +12,7 @@
     activeTab: "places", // places | itinerary | checklist
     mobileView: "map", // map | places | itinerary | checklist
     activeCategory: "all",
+    activeDayFilter: null, // null or index 0..5 of window.ITINERARY
     activeRegion: "fukuoka",
     searchQuery: "",
     sortByDistance: false,
@@ -26,10 +27,22 @@
     overrides: loadJson(STORAGE_KEYS.overrides, {})
   };
 
+  const SURVIVAL_PHRASES = [
+    { ko: "흡연구역이 어디인가요?", jp: "喫煙所はどこですか？", read: "키츠엔죠와 도코데스카?" },
+    { ko: "2명입니다. 예약했습니다.", jp: "2名です。予約しています。", read: "니메이데스. 요야쿠 시테이마스." },
+    { ko: "면세(택스프리) 환급 절차 부탁드려요.", jp: "免税の手続きをお願いします。", read: "멘제이노 테츠즈키오 오네가이시마스." },
+    { ko: "계산 부탁드립니다. 카드 되나요?", jp: "お会計お願いします。カードは使えますか？", read: "오카이케이 오네가이시마스. 카도와 츠카에마스카?" },
+    { ko: "한국어 메뉴판이 있나요?", jp: "韓国語のメニューはありますか？", read: "칸코쿠고노 메뉴와 아리마스카?" },
+    { ko: "체크인 전/후 짐 좀 맡길 수 있나요?", jp: "荷物を預かってもらえますか？", read: "니모츠오 아즈캇테 모라에마스카?" },
+    { ko: "실례합니다, 여기까지 가주세요. (택시)", jp: "すみません、ここまでお願いします。", read: "스미마센, 코코마데 오네가이시마스." },
+    { ko: "화장실은 어디인가요?", jp: "お手洗いはどこですか？", read: "오테아라이와 도코데스카?" }
+  ];
+
   let map;
   let tileLayer;
   let userMarker = null;
   let userCircle = null;
+  let dayRouteLine = null;
   const markers = new Map();
   let deferredInstallPrompt = null;
 
@@ -101,12 +114,25 @@
     return [...base, ...state.customPlaces];
   }
 
+  function getDayPlaceIds(dayIdx) {
+    if (dayIdx == null || !window.ITINERARY[dayIdx]) return null;
+    const ids = [];
+    window.ITINERARY[dayIdx].items.forEach((it) => {
+      if (it.placeId && !ids.includes(it.placeId)) ids.push(it.placeId);
+    });
+    return ids;
+  }
+
   function getFilteredPlaces() {
     const q = state.searchQuery.trim().toLowerCase();
     const origin = getDistanceOrigin();
+    const dayIds = getDayPlaceIds(state.activeDayFilter);
 
     let list = getAllPlaces().filter((p) => {
-      if (state.activeCategory !== "all" && p.category !== state.activeCategory) {
+      if (dayIds && !dayIds.includes(p.id)) {
+        return false;
+      }
+      if (!dayIds && state.activeCategory !== "all" && p.category !== state.activeCategory) {
         return false;
       }
       if (q) {
@@ -115,6 +141,10 @@
       }
       return true;
     });
+
+    if (dayIds) {
+      list.sort((a, b) => dayIds.indexOf(a.id) - dayIds.indexOf(b.id));
+    }
 
     list = list.map((p) => ({
       ...p,
@@ -251,6 +281,31 @@
         markers.set(place.id, m);
       }
     });
+
+    // Draw dashed route line when Day filter is active
+    if (dayRouteLine) {
+      map.removeLayer(dayRouteLine);
+      dayRouteLine = null;
+    }
+    const clearBtn = document.getElementById("btnClearDayFilter");
+    if (state.activeDayFilter != null && visible.length >= 2) {
+      const latlngs = visible.map((p) => [p.lat, p.lng]);
+      dayRouteLine = L.polyline(latlngs, {
+        color: "#e11d48",
+        weight: 3.5,
+        opacity: 0.78,
+        dashArray: "8 8"
+      }).addTo(map);
+    }
+    if (clearBtn) {
+      if (state.activeDayFilter != null) {
+        const d = window.ITINERARY[state.activeDayFilter];
+        clearBtn.textContent = `✕ ${d.day} (${d.date}) 필터 해제`;
+        clearBtn.style.display = "inline-flex";
+      } else {
+        clearBtn.style.display = "none";
+      }
+    }
   }
 
   // ================= UI RENDERING =================
@@ -305,6 +360,7 @@
 
     row.querySelectorAll(".cat-chip").forEach((btn) => {
       btn.addEventListener("click", () => {
+        state.activeDayFilter = null;
         state.activeCategory = btn.dataset.cat;
         renderAll();
       });
@@ -402,7 +458,7 @@
 
   function renderItinerary(container) {
     container.innerHTML = window.ITINERARY.map(
-      (d) => `
+      (d, idx) => `
       <section class="day-card">
         <div class="day-head">
           <span class="day-pill">${escapeHtml(d.day)}</span>
@@ -410,6 +466,9 @@
         </div>
         <div class="day-title">${escapeHtml(d.title)}</div>
         <div style="font-size:12px;color:#64748b;margin-bottom:8px">${escapeHtml(d.summary)}</div>
+        <button class="day-map-btn ${state.activeDayFilter === idx ? "active" : ""}" data-day-filter="${idx}" type="button">
+          ${state.activeDayFilter === idx ? "✓ 이 날 동선 보는 중 (탭하여 해제)" : "🗺️ 이 날 동선만 지도에 보기"}
+        </button>
         ${d.items
           .map(
             (it) => `
@@ -422,9 +481,31 @@
       </section>`
     ).join("");
 
+    container.querySelectorAll("[data-day-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = parseInt(btn.dataset.dayFilter, 10);
+        if (state.activeDayFilter === idx) {
+          state.activeDayFilter = null;
+          showToast("전체 52개 핀 표시로 돌아왔습니다.");
+          renderAll();
+          return;
+        }
+        state.activeDayFilter = idx;
+        state.activeCategory = "all";
+        renderAll();
+        const list = getFilteredPlaces();
+        if (list.length) {
+          map.fitBounds(L.latLngBounds(list.map((p) => [p.lat, p.lng])).pad(0.2));
+        }
+        if (!isUnfoldedLayout()) setMobileView("map");
+        showToast(`${window.ITINERARY[idx].day} 동선만 지도에 표시합니다!`);
+      });
+    });
+
     container.querySelectorAll("[data-jump-place]").forEach((el) => {
       el.addEventListener("click", () => {
         const id = el.dataset.jumpPlace;
+        state.activeDayFilter = null;
         state.activeCategory = "all";
         renderCategoryChips();
         renderMarkers();
@@ -631,11 +712,83 @@
   function openTaxiModal(placeId) {
     const p = getAllPlaces().find((x) => x.id === placeId);
     if (!p) return;
+    document.getElementById("taxiModalTitle").textContent = "🚕 택시 기사님 보여주기";
+    document.getElementById("taxiJpAsk").innerHTML =
+      "すみません、ここまでお願いします。<br />(실례합니다, 여기까지 부탁드립니다.)";
     document.getElementById("taxiJpName").textContent = p.jpName || p.name;
     document.getElementById("taxiJpAddr").textContent = p.address || "";
+    document.getElementById("btnTaxiCopy").textContent =
+      "📋 일본어 주소 복사 (카카오T · GO · 우버 붙여넣기)";
     document.getElementById("btnTaxiCopy").onclick = () =>
       copyText(`${p.jpName || ""} ${p.address || ""}`.trim(), "택시 앱 붙여넣기용 주소 복사!");
     document.getElementById("taxiModal").classList.add("open");
+  }
+
+  function openGoHomeModal() {
+    const body = document.getElementById("homeModalBody");
+    const todayDay = new Date().getDate();
+    const isKokuraDays = todayDay >= 6 && todayDay <= 8;
+    const stays = [
+      { id: "stay-minoshima", label: "1/3(일) ~ 1/6(수) 후쿠오카 숙소", rec: !isKokuraDays },
+      { id: "stay-kokura", label: "1/6(수) ~ 1/8(금) 고쿠라 숙소", rec: isKokuraDays }
+    ];
+    const all = getAllPlaces();
+    body.innerHTML = stays
+      .map((s) => {
+        const p = all.find((x) => x.id === s.id);
+        if (!p) return "";
+        const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+        return `
+        <div class="home-stay-box ${s.rec ? "recommended" : ""}">
+          <div style="font-size:11.5px;font-weight:800;color:#e11d48;margin-bottom:3px">${escapeHtml(s.label)} ${s.rec ? "· 오늘 숙소!" : ""}</div>
+          <div style="font-size:15px;font-weight:800;margin-bottom:2px">${escapeHtml(p.name)}</div>
+          <div style="font-size:12px;color:#475569;margin-bottom:10px">${escapeHtml(p.address)}</div>
+          <div class="detail-actions" style="margin-top:0">
+            <button class="action-btn taxi" data-home-taxi="${escapeHtml(p.id)}" type="button">🚕 기사님 보여주기</button>
+            <a class="action-btn primary" href="${navUrl}" target="_blank" rel="noopener">🧭 구글맵 길찾기</a>
+            <button class="action-btn full" data-home-copy="${escapeHtml(p.address)}" type="button">📋 일본어 주소 복사 (카카오T · GO 붙여넣기)</button>
+          </div>
+        </div>`;
+      })
+      .join("");
+
+    body.querySelectorAll("[data-home-taxi]").forEach((btn) => {
+      btn.onclick = () => {
+        document.getElementById("homeModal").classList.remove("open");
+        openTaxiModal(btn.dataset.homeTaxi);
+      };
+    });
+    body.querySelectorAll("[data-home-copy]").forEach((btn) => {
+      btn.onclick = () => copyText(btn.dataset.homeCopy, "숙소 일본어 주소 복사 완료!");
+    });
+    document.getElementById("homeModal").classList.add("open");
+  }
+
+  function openPhraseModal() {
+    const list = document.getElementById("phraseList");
+    list.innerHTML = SURVIVAL_PHRASES.map(
+      (ph, idx) => `
+      <div class="phrase-card" data-phrase-idx="${idx}">
+        <div class="phrase-ko">${escapeHtml(ph.ko)}</div>
+        <div class="phrase-jp">${escapeHtml(ph.jp)}</div>
+        <div class="phrase-read">${escapeHtml(ph.read)} · 탭하면 큰 글씨</div>
+      </div>`
+    ).join("");
+
+    list.querySelectorAll("[data-phrase-idx]").forEach((el) => {
+      el.onclick = () => {
+        const ph = SURVIVAL_PHRASES[parseInt(el.dataset.phraseIdx, 10)];
+        document.getElementById("phraseModal").classList.remove("open");
+        document.getElementById("taxiModalTitle").textContent = "🗣️ 일본어 카드 보여주기";
+        document.getElementById("taxiJpAsk").textContent = ph.ko;
+        document.getElementById("taxiJpName").textContent = ph.jp;
+        document.getElementById("taxiJpAddr").textContent = ph.read;
+        document.getElementById("btnTaxiCopy").textContent = "📋 일본어 문장 복사";
+        document.getElementById("btnTaxiCopy").onclick = () => copyText(ph.jp, "일본어 문장 복사 완료!");
+        document.getElementById("taxiModal").classList.add("open");
+      };
+    });
+    document.getElementById("phraseModal").classList.add("open");
   }
 
   function openPlaceModal(existingPlace) {
@@ -807,13 +960,18 @@
       showToast(`${state.userLoc ? "내 현재 위치" : "현재 지도 중심"} 기준 ${label} 검색!`);
     }
 
-    document.getElementById("btnNearbySmoking").addEventListener("click", () => {
-      openNearbyGoogleSearch("喫煙所", "주변 흡연구역");
-    });
-
     document.getElementById("btnNearbyKonbini").addEventListener("click", () => {
       openNearbyGoogleSearch("コンビニ", "주변 편의점");
     });
+
+    document.getElementById("btnClearDayFilter").addEventListener("click", () => {
+      state.activeDayFilter = null;
+      renderAll();
+      showToast("전체 핀 보기로 돌아왔습니다.");
+    });
+
+    document.getElementById("btnGoHome").addEventListener("click", openGoHomeModal);
+    document.getElementById("btnPhrase").addEventListener("click", openPhraseModal);
 
     document.getElementById("btnAddPlace").addEventListener("click", () => openPlaceModal(null));
 
