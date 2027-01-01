@@ -210,7 +210,7 @@ body {
 
 .nearby-pill {
   border: 1px solid rgba(15, 23, 42, 0.16);
-  background: rgba(15, 23, 42, 0.86);
+  background: rgba(15, 23, 42, 0.88);
   backdrop-filter: blur(8px);
   color: #ffffff;
   padding: 5px 10px;
@@ -220,6 +220,87 @@ body {
   white-space: nowrap;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nearby-pill.smoking-jp {
+  background: rgba(51, 65, 85, 0.94);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.nearby-pill.clear-day {
+  background: #e11d48;
+  border-color: #e11d48;
+}
+
+.day-map-btn {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 5px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.day-map-btn.active {
+  background: #e11d48;
+  color: #ffffff;
+  border-color: #e11d48;
+}
+
+.phrase-card {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.phrase-card:active {
+  background: #e2e8f0;
+}
+
+.phrase-ko {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 3px;
+}
+
+.phrase-jp {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.phrase-read {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.home-stay-box {
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+  background: var(--bg);
+}
+
+.home-stay-box.recommended {
+  border-color: #e11d48;
+  background: #fff1f2;
 }
 
 .nearby-pill:active {
