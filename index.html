@@ -20,7 +20,7 @@
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
       crossorigin=""
     />
-    <link rel="stylesheet" href="./styles.css?v=6" />
+    <link rel="stylesheet" href="./styles.css?v=7" />
   </head>
   <body>
     <div class="app-shell">
@@ -35,9 +35,15 @@
         </div>
         <div class="top-actions">
           <button id="btnInstall" class="icon-btn" style="display: none" type="button">
-            📲 앱 설치
+            📲 설치
           </button>
-          <button id="btnAddPlace" class="icon-btn primary" type="button">＋ 장소 추가</button>
+          <button id="btnGoHome" class="icon-btn" type="button" title="숙소로 바로 돌아가기">
+            🏠 숙소로
+          </button>
+          <button id="btnPhrase" class="icon-btn" type="button" title="점원·기사님께 보여줄 일본어">
+            🗣️ 일본어
+          </button>
+          <button id="btnAddPlace" class="icon-btn primary" type="button">＋ 추가</button>
         </div>
       </header>
 
@@ -75,11 +81,32 @@
         <section class="map-pane">
           <div id="regionBar" class="map-region-bar"></div>
           <div class="map-nearby-bar">
-            <button id="btnNearbySmoking" class="nearby-pill" type="button">
-              🚬 내 주변 흡연구역 (구글맵)
-            </button>
+            <a
+              class="nearby-pill smoking-jp"
+              href="https://www.clubjt.jp/map"
+              target="_blank"
+              rel="noopener"
+            >
+              🚬 CLUB JT 흡연맵
+            </a>
+            <a
+              class="nearby-pill smoking-jp"
+              href="https://smok.to/"
+              target="_blank"
+              rel="noopener"
+            >
+              🚬 Smok 흡연맵
+            </a>
             <button id="btnNearbyKonbini" class="nearby-pill" type="button">
-              🏪 내 주변 편의점 (구글맵)
+              🏪 주변 편의점
+            </button>
+            <button
+              id="btnClearDayFilter"
+              class="nearby-pill clear-day"
+              style="display: none"
+              type="button"
+            >
+              ✕ 일정 필터 해제
             </button>
           </div>
           <div class="map-fab-stack">
@@ -124,11 +151,11 @@
     <div id="taxiModal" class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="modal-box">
         <div class="modal-title">
-          <span>🚕 택시 기사님 보여주기</span>
+          <span id="taxiModalTitle">🚕 택시 기사님 보여주기</span>
           <button class="close-btn" data-close-modal="taxiModal" type="button">✕</button>
         </div>
         <div class="taxi-card-jp">
-          <div class="jp-ask">すみません、ここまでお願いします。<br />(실례합니다, 여기까지 부탁드립니다.)</div>
+          <div id="taxiJpAsk" class="jp-ask">すみません、ここまでお願いします。<br />(실례합니다, 여기까지 부탁드립니다.)</div>
           <div id="taxiJpName" class="jp-name"></div>
           <div id="taxiJpAddr" class="jp-addr"></div>
         </div>
@@ -231,6 +258,28 @@
       </div>
     </div>
 
+    <!-- Go Home Quick Modal -->
+    <div id="homeModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-box">
+        <div class="modal-title">
+          <span>🏠 숙소로 바로 돌아가기</span>
+          <button class="close-btn" data-close-modal="homeModal" type="button">✕</button>
+        </div>
+        <div id="homeModalBody"></div>
+      </div>
+    </div>
+
+    <!-- Japanese Survival Phrasebook Modal -->
+    <div id="phraseModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-box">
+        <div class="modal-title">
+          <span>🗣️ 점원 · 기사님께 보여주기</span>
+          <button class="close-btn" data-close-modal="phraseModal" type="button">✕</button>
+        </div>
+        <div id="phraseList"></div>
+      </div>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script
@@ -238,7 +287,7 @@
       integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
       crossorigin=""
     ></script>
-    <script src="./data.js?v=6"></script>
-    <script src="./app.js?v=6"></script>
+    <script src="./data.js?v=7"></script>
+    <script src="./app.js?v=7"></script>
   </body>
 </html>
