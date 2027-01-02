@@ -5,12 +5,16 @@
     visited: "fk_trip_visited_v1",
     checklist: "fk_trip_checklist_v1",
     customPlaces: "fk_trip_custom_places_v1",
-    overrides: "fk_trip_place_overrides_v1"
+    overrides: "fk_trip_place_overrides_v1",
+    fxRate: "fk_trip_fx_rate_v1",
+    receipts: "fk_trip_taxfree_receipts_v1",
+    vaultMemo: "fk_trip_vault_memo_v1",
+    vaultImages: "fk_trip_vault_images_v1"
   };
 
   const state = {
-    activeTab: "places", // places | itinerary | checklist
-    mobileView: "map", // map | places | itinerary | checklist
+    activeTab: "places", // places | itinerary | tools | checklist
+    mobileView: "map", // map | places | itinerary | tools | checklist
     activeCategory: "all",
     activeDayFilter: null, // null or index 0..5 of window.ITINERARY
     activeRegion: "fukuoka",
@@ -21,11 +25,36 @@
     watchId: null,
     tileMode: "osm", // osm | satellite
     pickingOnMap: false,
+    phraseSubtab: "phrase", // phrase | order
+    pickedOrderIds: {},
+    calcJpy: "5500",
+    fxRate: loadJson(STORAGE_KEYS.fxRate, 824), // KRW per 100 JPY
+    weatherData: null,
+    weatherLoading: false,
     visited: loadJson(STORAGE_KEYS.visited, {}),
     checklist: loadJson(STORAGE_KEYS.checklist, {}),
     customPlaces: loadJson(STORAGE_KEYS.customPlaces, []),
-    overrides: loadJson(STORAGE_KEYS.overrides, {})
+    overrides: loadJson(STORAGE_KEYS.overrides, {}),
+    receipts: loadJson(STORAGE_KEYS.receipts, []),
+    vaultMemo: loadJson(STORAGE_KEYS.vaultMemo, ""),
+    vaultImages: loadJson(STORAGE_KEYS.vaultImages, [])
   };
+
+  const ORDER_ITEMS = [
+    { id: "ord-yakisoba", ko: "야키소바 (770엔 · 모리카와 추천)", jp: "焼きそば 1つ" },
+    { id: "ord-gomasaba", ko: "고마사바 참깨고등어회 (990엔)", jp: "ゴマサバ 1つ" },
+    { id: "ord-gyoza", ko: "수제 교자 8개 (550엔 · 인기 1위)", jp: "手作り餃子 1つ" },
+    { id: "ord-suji", ko: "소힘줄 조림 (쯔양 추천)", jp: "牛すじ煮込み 1つ" },
+    { id: "ord-sundubu", ko: "순두부찌개 (990엔)", jp: "スンドゥブチゲ 1つ" },
+    { id: "ord-motsu", ko: "모츠나베 2인분 (1,650엔)", jp: "もつ鍋 2人前" },
+    { id: "ord-sashimi", ko: "모둠회 (2,600엔)", jp: "刺身盛り合わせ 1つ" },
+    { id: "ord-steak", ko: "소고기 스테이크 (1,100엔)", jp: "牛ステーキ 1つ" },
+    { id: "ord-beer2", ko: "생맥주 2잔", jp: "生ビール 2つ" },
+    { id: "ord-beer1", ko: "생맥주 1잔", jp: "生ビール 1つ" },
+    { id: "ord-highball", ko: "하이볼 1잔", jp: "ハイボール 1つ" },
+    { id: "ord-oolong", ko: "우롱차 1잔", jp: "烏龍茶 1つ" },
+    { id: "ord-noice", ko: "얼음 빼주세요", jp: "氷なしでお願いします" }
+  ];
 
   const SURVIVAL_PHRASES = [
     { ko: "흡연구역이 어디인가요?", jp: "喫煙所はどこですか？", read: "키츠엔죠와 도코데스카?" },
@@ -376,6 +405,8 @@
       renderPlacesList(body);
     } else if (state.activeTab === "itinerary") {
       renderItinerary(body);
+    } else if (state.activeTab === "tools") {
+      renderTools(body);
     } else {
       renderChecklist(body);
     }
@@ -512,6 +543,340 @@
         selectPlace(id, true);
         if (!isUnfoldedLayout()) setMobileView("map");
       });
+    });
+  }
+
+  function weatherCodeToEmoji(code) {
+    if (code === 0) return "☀️ 맑음";
+    if (code <= 3) return "⛅ 구름";
+    if (code <= 48) return "🌫️ 안개";
+    if (code <= 67) return "🌧️ 비";
+    if (code <= 77) return "❄️ 눈";
+    if (code <= 82) return "🌦️ 소나기";
+    return "🌩️ 뇌우";
+  }
+
+  async function fetchLiveWeather(force) {
+    if (state.weatherLoading) return;
+    if (!force && state.weatherData && Date.now() - state.weatherData.ts < 15 * 60 * 1000) return;
+    state.weatherLoading = true;
+    try {
+      const fetchCity = async (lat, lng) => {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=2`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("weather fetch failed");
+        return res.json();
+      };
+      const [fuk, kk] = await Promise.all([
+        fetchCity(33.5902, 130.4017),
+        fetchCity(33.8834, 130.8751)
+      ]);
+      state.weatherData = { ts: Date.now(), fuk, kk };
+    } catch {
+      state.weatherData = state.weatherData || { error: true, ts: Date.now() };
+    } finally {
+      state.weatherLoading = false;
+      if (state.activeTab === "tools") renderPanelBody();
+    }
+  }
+
+  function compressImageToDataUrl(file, maxW) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderWeatherBox(label, data) {
+    if (!data || !data.current || !data.daily) {
+      return `<div class="weather-box"><div class="weather-city">${label}</div><div class="weather-sub" style="margin-top:6px">불러오는 중...</div></div>`;
+    }
+    const nowT = Math.round(data.current.temperature_2m);
+    const cond = weatherCodeToEmoji(data.current.weather_code);
+    const tMax = Math.round(data.daily.temperature_2m_max[0]);
+    const tMin = Math.round(data.daily.temperature_2m_min[0]);
+    const rain0 = data.daily.precipitation_probability_max[0] ?? 0;
+    const tMax1 = Math.round(data.daily.temperature_2m_max[1]);
+    const tMin1 = Math.round(data.daily.temperature_2m_min[1]);
+    const rain1 = data.daily.precipitation_probability_max[1] ?? 0;
+    return `
+      <div class="weather-box">
+        <div class="weather-city">${label} · ${cond}</div>
+        <div class="weather-now">${nowT}°C</div>
+        <div class="weather-sub">
+          오늘 ${tMin}°/${tMax}° · 비 ${rain0}%<br/>
+          내일 ${tMin1}°/${tMax1}° · 비 ${rain1}%
+        </div>
+      </div>`;
+  }
+
+  function renderTools(container) {
+    if (!state.weatherData && !state.weatherLoading) {
+      fetchLiveWeather(false);
+    }
+
+    const jpyNum = Math.max(0, parseFloat(state.calcJpy) || 0);
+    const krw = Math.round((jpyNum / 100) * state.fxRate);
+    const perPerson = Math.round(krw / 2);
+    const estRefundJpy = Math.round(jpyNum / 11); // 10% tax inside tax-included price = price/11
+    const estRefundKrw = Math.round((estRefundJpy / 100) * state.fxRate);
+    const taxFreeOk = jpyNum >= 5500;
+    const needMore = Math.max(0, Math.ceil(5500 - jpyNum));
+
+    const totalReceiptJpy = state.receipts.reduce((acc, r) => acc + (r.jpy || 0), 0);
+    const totalRefundKrw = Math.round(((totalReceiptJpy / 11) / 100) * state.fxRate);
+
+    container.innerHTML = `
+      <!-- 1. 실시간 날씨 -->
+      <section class="tool-card">
+        <div class="tool-head">
+          <span class="tool-title">🌤️ 후쿠오카 · 기타큐슈 실시간 날씨</span>
+          <button id="btnRefreshWeather" class="mini-btn" type="button">↻ 새로고침</button>
+        </div>
+        ${
+          state.weatherData && state.weatherData.error
+            ? `<div style="font-size:12px;color:#64748b">오프라인 상태입니다. 인터넷 연결 후 새로고침하세요.</div>`
+            : `<div class="weather-grid">
+                ${renderWeatherBox("후쿠오카", state.weatherData && state.weatherData.fuk)}
+                ${renderWeatherBox("고쿠라·모지코", state.weatherData && state.weatherData.kk)}
+              </div>`
+        }
+      </section>
+
+      <!-- 2. 엔화 ↔ 원화 + 신면세 계산기 -->
+      <section class="tool-card">
+        <div class="tool-head">
+          <span class="tool-title">💴 엔화 · 10% 신면세 계산기</span>
+          <label style="font-size:11px;color:#64748b;display:inline-flex;align-items:center;gap:4px">
+            100¥=
+            <input id="fxRateInput" type="number" value="${escapeHtml(state.fxRate)}" style="width:58px;padding:3px 5px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;font-weight:700" />원
+          </label>
+        </div>
+        <input id="calcJpyInput" class="field-input" type="number" inputmode="decimal" value="${escapeHtml(state.calcJpy)}" placeholder="엔화 금액 입력 (예: 5500)" style="font-size:16px;font-weight:800" />
+        <div class="quick-amt-row">
+          ${[500, 1000, 3000, 5500, 10000, 15000]
+            .map((v) => `<button class="amt-chip" data-amt="${v}" type="button">¥${v.toLocaleString()}</button>`)
+            .join("")}
+          <button class="amt-chip" data-amt="0" type="button" style="color:#dc2626">C</button>
+        </div>
+        <div class="calc-result">
+          <div class="calc-krw">≈ ${krw.toLocaleString()}원</div>
+          <div class="calc-meta">
+            👥 2인 1/N: <b>약 ${perPerson.toLocaleString()}원</b><br/>
+            ${
+              taxFreeOk
+                ? `✅ <b>면세 가능!</b> (세금포함 ¥5,500↑) · 공항 예상 환급 약 <b>¥${estRefundJpy.toLocaleString()} (${estRefundKrw.toLocaleString()}원)</b>`
+                : `🛍️ 면세 기준(¥5,500)까지 <b>¥${needMore.toLocaleString()}</b> 더 담으면 환급 가능`
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 내 폰 전용 QR · 바우처 · 비번 보관함 -->
+      <section class="tool-card">
+        <div class="tool-head">
+          <span class="tool-title">📂 내 QR · 예약증 · 비번 보관함</span>
+          <span style="font-size:10.5px;font-weight:700;color:#059669">🔒 이 폰에만 저장</span>
+        </div>
+        <textarea id="vaultMemoInput" class="field-textarea" placeholder="미노시마 도어락 비번, 진에어 예약번호, 고쿠라 호텔 예약번호 등 메모 (자동 저장)">${escapeHtml(state.vaultMemo)}</textarea>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <input id="vaultLabelInput" class="field-input" type="text" placeholder="이름 (예: 비짓재팬QR, 요리야쇼)" style="flex:1" />
+          <label class="sort-btn" style="display:inline-flex;align-items:center;cursor:pointer;background:#0f172a;color:#fff;border-color:#0f172a">
+            ＋ 이미지 추가
+            <input id="vaultFileInput" type="file" accept="image/*" style="display:none" />
+          </label>
+        </div>
+        ${
+          state.vaultImages.length
+            ? `<div class="vault-grid">
+                ${state.vaultImages
+                  .map(
+                    (im) => `
+                  <div class="vault-item">
+                    <img class="vault-thumb" src="${im.dataUrl}" alt="${escapeHtml(im.label)}" data-view-img="${escapeHtml(im.id)}" />
+                    <div class="vault-foot">
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(im.label)}</span>
+                      <button class="del-x" data-del-img="${escapeHtml(im.id)}" type="button">✕</button>
+                    </div>
+                  </div>`
+                  )
+                  .join("")}
+              </div>`
+            : `<div style="font-size:11.5px;color:#64748b;margin-top:8px">비짓재팬웹 QR, 탑승권, 요리야 쇼 확정메일 캡처를 올려두면 출국·입장 때 1초 만에 풀스크린으로 띄울 수 있어요!</div>`
+        }
+      </section>
+
+      <!-- 4. 신면세 영수증 트래커 (1/8 공항 1층 단말기용) -->
+      <section class="tool-card">
+        <div class="tool-head">
+          <span class="tool-title">🧾 면세 영수증 트래커 (1/8 공항용)</span>
+          <span style="font-size:11.5px;font-weight:800;color:#be123c">예상 환급 ~${totalRefundKrw.toLocaleString()}원</span>
+        </div>
+        <div style="display:flex;gap:6px">
+          <input id="rcptShop" class="field-input" type="text" placeholder="매장 (예: 유니클로, 파르코)" style="flex:1.2" />
+          <input id="rcptAmt" class="field-input" type="number" inputmode="numeric" placeholder="엔화(¥)" style="flex:0.8" />
+          <button id="btnAddRcpt" class="sort-btn" type="button" style="background:#0f172a;color:#fff;border-color:#0f172a">추가</button>
+        </div>
+        ${
+          state.receipts.length
+            ? state.receipts
+                .map(
+                  (r) => `
+                <div class="receipt-row">
+                  <label style="display:flex;align-items:center;gap:7px;flex:1;cursor:pointer">
+                    <input type="checkbox" data-rcpt-chk="${escapeHtml(r.id)}" ${r.packed ? "checked" : ""} />
+                    <span style="${r.packed ? "text-decoration:line-through;opacity:0.6" : ""}">
+                      <b>${escapeHtml(r.shop)}</b> · ¥${Number(r.jpy).toLocaleString()}
+                    </span>
+                  </label>
+                  <button class="del-x" data-rcpt-del="${escapeHtml(r.id)}" type="button">✕</button>
+                </div>`
+                )
+                .join("")
+            : `<div style="font-size:11.5px;color:#64748b;margin-top:6px">쇼핑 후 매장·금액을 기록하고, 짐 쌀 때 영수증별 물건을 챙겼는지 체크하세요! (일본 내 소비 금지)</div>`
+        }
+      </section>
+
+      <!-- 5. 필수 웹 런처 & 긴급 연락처 -->
+      <section class="tool-card">
+        <div class="tool-head">
+          <span class="tool-title">🚀 원탭 여행 런처 & 긴급 전화</span>
+        </div>
+        <div class="launcher-grid">
+          <a class="action-btn" href="https://papago.naver.com/" target="_blank" rel="noopener">📸 파파고 번역</a>
+          <a class="action-btn" href="https://vjw-lp.digital.go.jp/ko/" target="_blank" rel="noopener">📱 비짓재팬웹</a>
+          <a class="action-btn" href="https://www.clubjt.jp/map" target="_blank" rel="noopener">🚬 CLUB JT 흡연맵</a>
+          <a class="action-btn" href="https://autoreserve.com/ko/reservations" target="_blank" rel="noopener">🤖 오토리저브 예약</a>
+          <a class="action-btn" href="tel:+81927710461">🇰🇷 후쿠오카 영사관</a>
+          <a class="action-btn" href="tel:+815038162787">🆘 24시 한국어 관광</a>
+        </div>
+        <div style="font-size:11px;color:#64748b;margin-top:8px;text-align:center">
+          일본 긴급신고: 경찰 <b>110</b> · 구급/화재 <b>119</b> · 후쿠오카 영사관 +81-92-771-0461
+        </div>
+      </section>
+    `;
+
+    // Wire up Tools events
+    document.getElementById("btnRefreshWeather").onclick = () => {
+      showToast("날씨를 새로 불러오는 중...");
+      fetchLiveWeather(true);
+    };
+
+    const fxInput = document.getElementById("fxRateInput");
+    fxInput.addEventListener("change", () => {
+      const v = parseFloat(fxInput.value);
+      if (v > 100 && v < 5000) {
+        state.fxRate = v;
+        saveJson(STORAGE_KEYS.fxRate, v);
+        renderTools(container);
+      }
+    });
+
+    const calcInput = document.getElementById("calcJpyInput");
+    calcInput.addEventListener("input", () => {
+      state.calcJpy = calcInput.value;
+      const pos = calcInput.selectionStart;
+      renderTools(container);
+      const next = document.getElementById("calcJpyInput");
+      if (next) {
+        next.focus();
+        try { next.setSelectionRange(pos, pos); } catch {}
+      }
+    });
+
+    container.querySelectorAll("[data-amt]").forEach((btn) => {
+      btn.onclick = () => {
+        const val = parseInt(btn.dataset.amt, 10);
+        state.calcJpy = val === 0 ? "" : String(val);
+        renderTools(container);
+      };
+    });
+
+    const memoEl = document.getElementById("vaultMemoInput");
+    memoEl.addEventListener("input", () => {
+      state.vaultMemo = memoEl.value;
+      saveJson(STORAGE_KEYS.vaultMemo, state.vaultMemo);
+    });
+
+    document.getElementById("vaultFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const labelEl = document.getElementById("vaultLabelInput");
+      const label = (labelEl.value || "").trim() || file.name.replace(/\.[^.]+$/, "");
+      try {
+        const dataUrl = await compressImageToDataUrl(file, 1080);
+        state.vaultImages.push({ id: `img-${Date.now()}`, label, dataUrl });
+        saveJson(STORAGE_KEYS.vaultImages, state.vaultImages);
+        showToast(`'${label}' 보관함에 저장 완료! 🔒`);
+        renderTools(container);
+      } catch {
+        showToast("이미지 저장에 실패했습니다. 더 작은 사진으로 시도해 주세요.");
+      }
+    });
+
+    container.querySelectorAll("[data-view-img]").forEach((imgEl) => {
+      imgEl.onclick = () => {
+        const found = state.vaultImages.find((x) => x.id === imgEl.dataset.viewImg);
+        if (!found) return;
+        document.getElementById("viewerTitle").textContent = found.label;
+        document.getElementById("viewerImg").src = found.dataUrl;
+        document.getElementById("imageViewerModal").classList.add("open");
+      };
+    });
+
+    container.querySelectorAll("[data-del-img]").forEach((btn) => {
+      btn.onclick = () => {
+        state.vaultImages = state.vaultImages.filter((x) => x.id !== btn.dataset.delImg);
+        saveJson(STORAGE_KEYS.vaultImages, state.vaultImages);
+        renderTools(container);
+        showToast("이미지를 삭제했습니다.");
+      };
+    });
+
+    document.getElementById("btnAddRcpt").onclick = () => {
+      const shop = (document.getElementById("rcptShop").value || "").trim();
+      const jpy = parseInt(document.getElementById("rcptAmt").value, 10);
+      if (!shop || !jpy || jpy <= 0) {
+        showToast("매장 이름과 엔화 금액을 입력하세요!");
+        return;
+      }
+      state.receipts.push({ id: `rcpt-${Date.now()}`, shop, jpy, packed: false });
+      saveJson(STORAGE_KEYS.receipts, state.receipts);
+      renderTools(container);
+      showToast("면세 영수증 기록 추가! 🧾");
+    };
+
+    container.querySelectorAll("[data-rcpt-chk]").forEach((inp) => {
+      inp.onchange = () => {
+        state.receipts = state.receipts.map((r) =>
+          r.id === inp.dataset.rcptChk ? { ...r, packed: inp.checked } : r
+        );
+        saveJson(STORAGE_KEYS.receipts, state.receipts);
+        renderTools(container);
+      };
+    });
+
+    container.querySelectorAll("[data-rcpt-del]").forEach((btn) => {
+      btn.onclick = () => {
+        state.receipts = state.receipts.filter((r) => r.id !== btn.dataset.rcptDel);
+        saveJson(STORAGE_KEYS.receipts, state.receipts);
+        renderTools(container);
+      };
     });
   }
 
@@ -764,30 +1129,92 @@
     document.getElementById("homeModal").classList.add("open");
   }
 
-  function openPhraseModal() {
+  function renderPhraseModalBody() {
     const list = document.getElementById("phraseList");
-    list.innerHTML = SURVIVAL_PHRASES.map(
-      (ph, idx) => `
-      <div class="phrase-card" data-phrase-idx="${idx}">
-        <div class="phrase-ko">${escapeHtml(ph.ko)}</div>
-        <div class="phrase-jp">${escapeHtml(ph.jp)}</div>
-        <div class="phrase-read">${escapeHtml(ph.read)} · 탭하면 큰 글씨</div>
-      </div>`
-    ).join("");
+    document.getElementById("subtabPhrase").classList.toggle("active", state.phraseSubtab === "phrase");
+    document.getElementById("subtabOrder").classList.toggle("active", state.phraseSubtab === "order");
 
-    list.querySelectorAll("[data-phrase-idx]").forEach((el) => {
+    if (state.phraseSubtab === "phrase") {
+      list.innerHTML = SURVIVAL_PHRASES.map(
+        (ph, idx) => `
+        <div class="phrase-card" data-phrase-idx="${idx}">
+          <div class="phrase-ko">${escapeHtml(ph.ko)}</div>
+          <div class="phrase-jp">${escapeHtml(ph.jp)}</div>
+          <div class="phrase-read">${escapeHtml(ph.read)} · 탭하면 큰 글씨</div>
+        </div>`
+      ).join("");
+
+      list.querySelectorAll("[data-phrase-idx]").forEach((el) => {
+        el.onclick = () => {
+          const ph = SURVIVAL_PHRASES[parseInt(el.dataset.phraseIdx, 10)];
+          document.getElementById("phraseModal").classList.remove("open");
+          document.getElementById("taxiModalTitle").textContent = "🗣️ 일본어 카드 보여주기";
+          document.getElementById("taxiJpAsk").textContent = ph.ko;
+          document.getElementById("taxiJpName").textContent = ph.jp;
+          document.getElementById("taxiJpAddr").textContent = ph.read;
+          document.getElementById("btnTaxiCopy").textContent = "📋 일본어 문장 복사";
+          document.getElementById("btnTaxiCopy").onclick = () => copyText(ph.jp, "일본어 문장 복사 완료!");
+          document.getElementById("taxiModal").classList.add("open");
+        };
+      });
+      return;
+    }
+
+    // Order board mode
+    const picked = ORDER_ITEMS.filter((it) => state.pickedOrderIds[it.id]);
+    list.innerHTML = `
+      <div style="font-size:12px;color:#64748b;margin-bottom:8px">
+        원하는 메뉴·음료를 체크하고 아래 버튼을 누르면 점원에게 보여줄 큰 일본어 주문판이 뜹니다!
+      </div>
+      ${ORDER_ITEMS.map((it) => {
+        const isOn = !!state.pickedOrderIds[it.id];
+        return `
+        <div class="order-chip ${isOn ? "picked" : ""}" data-order-id="${escapeHtml(it.id)}">
+          <div>
+            <div style="font-weight:800">${isOn ? "☑️" : "⬜"} ${escapeHtml(it.ko)}</div>
+            <div style="font-size:12px;color:#64748b;margin-left:22px">${escapeHtml(it.jp)}</div>
+          </div>
+        </div>`;
+      }).join("")}
+      <div class="detail-actions" style="margin-top:10px">
+        <button id="btnClearOrder" class="action-btn" type="button">초기화</button>
+        <button id="btnShowOrderCard" class="action-btn primary" type="button">🗣️ 주문판 띄우기 (${picked.length})</button>
+      </div>
+    `;
+
+    list.querySelectorAll("[data-order-id]").forEach((el) => {
       el.onclick = () => {
-        const ph = SURVIVAL_PHRASES[parseInt(el.dataset.phraseIdx, 10)];
-        document.getElementById("phraseModal").classList.remove("open");
-        document.getElementById("taxiModalTitle").textContent = "🗣️ 일본어 카드 보여주기";
-        document.getElementById("taxiJpAsk").textContent = ph.ko;
-        document.getElementById("taxiJpName").textContent = ph.jp;
-        document.getElementById("taxiJpAddr").textContent = ph.read;
-        document.getElementById("btnTaxiCopy").textContent = "📋 일본어 문장 복사";
-        document.getElementById("btnTaxiCopy").onclick = () => copyText(ph.jp, "일본어 문장 복사 완료!");
-        document.getElementById("taxiModal").classList.add("open");
+        const id = el.dataset.orderId;
+        state.pickedOrderIds[id] = !state.pickedOrderIds[id];
+        renderPhraseModalBody();
       };
     });
+
+    document.getElementById("btnClearOrder").onclick = () => {
+      state.pickedOrderIds = {};
+      renderPhraseModalBody();
+    };
+
+    document.getElementById("btnShowOrderCard").onclick = () => {
+      const sel = ORDER_ITEMS.filter((it) => state.pickedOrderIds[it.id]);
+      if (!sel.length) {
+        showToast("주문할 메뉴를 1개 이상 선택하세요!");
+        return;
+      }
+      document.getElementById("phraseModal").classList.remove("open");
+      document.getElementById("taxiModalTitle").textContent = "🍺 점원에게 보여주기";
+      document.getElementById("taxiJpAsk").textContent = "すみません、これをお願いします！ (이것으로 주문할게요!)";
+      document.getElementById("taxiJpName").innerHTML = sel.map((s) => escapeHtml(s.jp)).join("<br/>");
+      document.getElementById("taxiJpAddr").textContent = sel.map((s) => s.ko.split("(")[0].trim()).join(" · ");
+      const copyStr = sel.map((s) => s.jp).join("\n");
+      document.getElementById("btnTaxiCopy").textContent = "📋 주문 내역 복사";
+      document.getElementById("btnTaxiCopy").onclick = () => copyText(copyStr, "일본어 주문 내역 복사 완료!");
+      document.getElementById("taxiModal").classList.add("open");
+    };
+  }
+
+  function openPhraseModal() {
+    renderPhraseModalBody();
     document.getElementById("phraseModal").classList.add("open");
   }
 
@@ -972,6 +1399,14 @@
 
     document.getElementById("btnGoHome").addEventListener("click", openGoHomeModal);
     document.getElementById("btnPhrase").addEventListener("click", openPhraseModal);
+    document.getElementById("subtabPhrase").addEventListener("click", () => {
+      state.phraseSubtab = "phrase";
+      renderPhraseModalBody();
+    });
+    document.getElementById("subtabOrder").addEventListener("click", () => {
+      state.phraseSubtab = "order";
+      renderPhraseModalBody();
+    });
 
     document.getElementById("btnAddPlace").addEventListener("click", () => openPlaceModal(null));
 
