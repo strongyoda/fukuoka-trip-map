@@ -20,7 +20,7 @@
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
       crossorigin=""
     />
-    <link rel="stylesheet" href="./styles.css?v=7" />
+    <link rel="stylesheet" href="./styles.css?v=8" />
   </head>
   <body>
     <div class="app-shell">
@@ -52,9 +52,10 @@
         <!-- Side Panel (Always visible on Fold 8 Unfolded >=680px; toggled on Cover screen) -->
         <aside id="sidePanel" class="side-panel">
           <div class="panel-tabs">
-            <button class="tab-btn active" data-tab="places" type="button">📍 장소 목록</button>
-            <button class="tab-btn" data-tab="itinerary" type="button">📅 5박6일 일정</button>
-            <button class="tab-btn" data-tab="checklist" type="button">✅ 체크리스트</button>
+            <button class="tab-btn active" data-tab="places" type="button">📍 장소</button>
+            <button class="tab-btn" data-tab="itinerary" type="button">📅 일정</button>
+            <button class="tab-btn" data-tab="tools" type="button">🧰 도구</button>
+            <button class="tab-btn" data-tab="checklist" type="button">✅ 체크</button>
           </div>
 
           <!-- Places Search & Category Chips -->
@@ -138,6 +139,10 @@
           <button class="mnav-btn" data-mobile-view="itinerary" type="button">
             <span class="ico">📅</span>
             <span>일정</span>
+          </button>
+          <button class="mnav-btn" data-mobile-view="tools" type="button">
+            <span class="ico">🧰</span>
+            <span>도구</span>
           </button>
           <button class="mnav-btn" data-mobile-view="checklist" type="button">
             <span class="ico">✅</span>
@@ -269,14 +274,32 @@
       </div>
     </div>
 
-    <!-- Japanese Survival Phrasebook Modal -->
+    <!-- Japanese Survival Phrasebook & Izakaya Order Modal -->
     <div id="phraseModal" class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="modal-box">
         <div class="modal-title">
-          <span>🗣️ 점원 · 기사님께 보여주기</span>
+          <span>🗣️ 일본어 카드 · 이자카야 주문판</span>
           <button class="close-btn" data-close-modal="phraseModal" type="button">✕</button>
         </div>
+        <div class="subtab-row">
+          <button id="subtabPhrase" class="subtab-btn active" type="button">🗣️ 생존 회화</button>
+          <button id="subtabOrder" class="subtab-btn" type="button">🍺 모리카와·이자카야 주문판</button>
+        </div>
         <div id="phraseList"></div>
+      </div>
+    </div>
+
+    <!-- Fullscreen QR / Voucher Image Viewer Modal -->
+    <div id="imageViewerModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-box" style="max-width: 520px; text-align: center">
+        <div class="modal-title">
+          <span id="viewerTitle">QR / 바우처</span>
+          <button class="close-btn" data-close-modal="imageViewerModal" type="button">✕</button>
+        </div>
+        <img id="viewerImg" alt="저장된 QR 또는 바우처" style="width: 100%; border-radius: 12px; border: 1px solid #e2e8f0" />
+        <div style="font-size: 11.5px; color: #64748b; margin-top: 8px">
+          💡 스캔이 잘 안 되면 화면 밝기를 최대로 올려주세요
+        </div>
       </div>
     </div>
 
@@ -287,7 +310,7 @@
       integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
       crossorigin=""
     ></script>
-    <script src="./data.js?v=7"></script>
-    <script src="./app.js?v=7"></script>
+    <script src="./data.js?v=8"></script>
+    <script src="./app.js?v=8"></script>
   </body>
 </html>
